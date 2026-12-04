@@ -51,7 +51,7 @@ function DashboardPage() {
         <div className="insight-icon"><ArrowDownLeft size={17} /></div>
         {account.hasStatement
           ? <><p><strong>A little payment goes a long way.</strong> Paying your bill by {account.dueDate} helps you avoid applicable late charges.</p><Link to="/how-it-works">See how it works <ArrowRight size={14} /></Link></>
-          : <><p><strong>Your new card is ready.</strong> Make your first purchase to get started.</p><Link to="/scan">Try demo scan <ArrowRight size={14} /></Link></>}
+          : <><p><strong>Your new card is ready.</strong> Make your first purchase to get started.</p><Link to="/scan">Scan to pay <ArrowRight size={14} /></Link></>}
       </section>
 
       <TransactionList items={transactions} />

@@ -20,7 +20,7 @@ function TransactionList({ items = sampleTransactions, showAllLink = true }) {
               <div className="transaction-amount">{formatCurrency(Math.abs(transaction.amount))}<small>Approved</small></div>
             </div>
           ))
-          : <p className="empty-activity">No card activity yet. <Link to="/scan" className="text-link">Try a demo scan <ArrowRight size={13} /></Link></p>}
+          : <p className="empty-activity">No card activity yet. <Link to="/scan" className="text-link">Scan to pay <ArrowRight size={13} /></Link></p>}
       </div>
     </section>
   );

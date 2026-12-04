@@ -1,0 +1,8 @@
+{
+  "appId": "com.horizon.creditcard",
+  "appName": "Horizon",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}

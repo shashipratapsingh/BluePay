@@ -536,17 +536,12 @@ button:focus-visible, a:focus-visible, select:focus-visible { outline-color: #9b
 .scan-panel-heading p { margin: 4px 0 0; color: #8792a6; font-size: 9px; }
 .scanner-frame { height: 245px; position: relative; display: grid; place-items: center; overflow: hidden; margin-top: 18px; border: 1px solid #e6ebf3; border-radius: 10px; background: #f7f9fd; }
 .scanner-live { background: #101827; }
-.scanner-video { width: 100%; height: 100%; object-fit: cover; }
-.scanner-placeholder { display: grid; justify-items: center; gap: 9px; color: #5279b3; text-align: center; }
+.scanner-engine { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; }
+.scanner-engine > video { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; object-fit: cover; }
+.scanner-engine > canvas { display: none !important; }
+.scanner-placeholder { position: relative; z-index: 1; display: grid; justify-items: center; gap: 9px; color: #5279b3; text-align: center; }
 .scanner-placeholder span { color: #52617b; font-size: 10px; font-weight: 700; }
 .scanner-placeholder small { max-width: 220px; color: #8a95a8; font-size: 8px; line-height: 1.5; }
-.scanner-corner { width: 27px; height: 27px; position: absolute; border-color: #5279b3; border-style: solid; }
-.scanner-corner-tl { top: 24px; left: 24px; border-width: 2px 0 0 2px; border-top-left-radius: 5px; }
-.scanner-corner-tr { top: 24px; right: 24px; border-width: 2px 2px 0 0; border-top-right-radius: 5px; }
-.scanner-corner-bl { bottom: 24px; left: 24px; border-width: 0 0 2px 2px; border-bottom-left-radius: 5px; }
-.scanner-corner-br { right: 24px; bottom: 24px; border-width: 0 2px 2px 0; border-bottom-right-radius: 5px; }
-.scanner-line { height: 2px; position: absolute; right: 30px; left: 30px; background: #92b4ee; box-shadow: 0 0 13px #92b4ee; animation: scan-line 2s ease-in-out infinite alternate; }
-@keyframes scan-line { from { top: 28%; } to { top: 72%; } }
 .scan-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 15px; }
 .scan-demo-note, .scan-impact-note { display: flex; align-items: flex-start; gap: 7px; margin: 13px 0 0; color: #7d899d; font-size: 8px; line-height: 1.5; }
 .scan-demo-note svg { flex: 0 0 auto; color: #5279b3; }
@@ -610,13 +605,13 @@ button:focus-visible, a:focus-visible, select:focus-visible { outline-color: #9b
   .mobile-nav-featured .mobile-nav-label { margin-top: -2px; }
   .scan-layout { grid-template-columns: 1fr; }
   .available-credit-panel { order: -1; }
-  .scanner-frame { height: 225px; }
+  .scanner-frame { height: min(56vh, 440px); min-height: 250px; }
 }
 
 @media (max-width: 420px) {
   .scan-panel, .scanned-payment-panel { padding-right: 13px; padding-left: 13px; }
   .scan-actions .button-primary, .scan-actions .button-secondary { flex: 1; padding-right: 9px; padding-left: 9px; font-size: 9px; }
-  .scanner-frame { height: 205px; }
+  .scanner-frame { height: min(56vh, 400px); min-height: 240px; }
   .mark-alerts-read { min-height: 34px; padding: 0 9px; font-size: 8px; }
 }
 
