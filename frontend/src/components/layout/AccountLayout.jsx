@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Check } from 'lucide-react';
-import { defaultCustomer } from '../../data/creditCardData.js';
+import { defaultCustomer, demoCustomers } from '../../data/creditCardData.js';
 import { formatCurrency } from '../../utils/formatCurrency.js';
 import AvailableCreditModal from '../card/AvailableCreditModal.jsx';
 import useAuth from '../../contexts/useAuth.js';
@@ -18,6 +18,22 @@ function AccountLayout() {
   const balanceRef = useRef(customerAccount.outstanding);
   const [transactions, setTransactions] = useState(customer.transactions);
   const [notice, setNotice] = useState('');
+  const profitTransactions = demoCustomers.flatMap((demoCustomer) => {
+    const userTransactions = demoCustomer.id === customer.id ? transactions : demoCustomer.transactions;
+    return userTransactions.map((transaction) => ({
+      ...transaction,
+      id: `${demoCustomer.id}-${transaction.id}`,
+      userId: demoCustomer.id,
+      userName: demoCustomer.name,
+      cardName: demoCustomer.account.cardName,
+      cardNumber: demoCustomer.account.cardNumber,
+      fromUpiId: transaction.fromUpiId || demoCustomer.paymentAccounts.upi[0]?.address || '—',
+      toUpiId: transaction.toUpiId || transaction.merchant,
+      transactionAmount: Math.abs(transaction.paymentAmount ?? transaction.amount),
+      transactionCharge: transaction.transactionCharge ?? 0,
+      totalDebit: Math.abs(transaction.amount),
+    }));
+  });
 
   useEffect(() => {
     if (!notice) return undefined;
@@ -31,30 +47,37 @@ function AccountLayout() {
     setNotice(`Payment of ${formatCurrency(amount)} via ${source} was successful.`);
   };
 
-  const handlePurchase = (merchant, amount) => {
-    if (!Number.isFinite(amount) || amount <= 0) {
+  const handlePurchase = (merchant, amount, transactionCharge = 0, transactionDetails = {}) => {
+    if (!Number.isFinite(amount) || amount <= 0 || !Number.isFinite(transactionCharge) || transactionCharge < 0) {
       setNotice('Payment declined. Enter a valid amount.');
       return false;
     }
 
+    const totalDebit = amount + transactionCharge;
     const availableCredit = customerAccount.creditLimit - balanceRef.current;
-    if (amount > availableCredit) {
+    if (!Number.isFinite(totalDebit) || totalDebit > availableCredit) {
       setNotice(`Payment declined. Available credit is ${formatCurrency(availableCredit)}.`);
       return false;
     }
 
-    balanceRef.current += amount;
+    balanceRef.current += totalDebit;
     setBalance(balanceRef.current);
     setTransactions((currentTransactions) => [{
       id: `qr-${Date.now()}`,
       merchant,
       category: 'QR payment',
       date: 'Just now',
-      amount: -amount,
+      amount: -totalDebit,
+      paymentAmount: amount,
+      transactionCharge,
+      fromUpiId: transactionDetails.fromUpiId,
+      toUpiId: transactionDetails.toUpiId,
+      transactionId: transactionDetails.transactionId,
+      createdAt: transactionDetails.createdAt ?? new Date().toISOString(),
       icon: 'shopping',
       tone: 'lavender',
     }, ...currentTransactions]);
-    setNotice(`Demo payment of ${formatCurrency(amount)} at ${merchant} approved.`);
+    setNotice(`Demo payment of ${formatCurrency(totalDebit)} at ${merchant} approved.`);
     return true;
   };
 
@@ -70,6 +93,7 @@ function AccountLayout() {
           cardJourney: customer.cardJourney,
           paymentAccounts: customer.paymentAccounts,
           transactions,
+          profitTransactions,
           onPayment: handlePayment,
           onPurchase: handlePurchase,
         }} /></div>

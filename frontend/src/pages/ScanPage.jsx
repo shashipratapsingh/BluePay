@@ -1,10 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRight, Camera, Check, CircleAlert, ImagePlus, ScanLine, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Camera, Check, CircleAlert, Copy, ImagePlus, ScanLine, Share2, ShieldCheck } from 'lucide-react';
 import { Link, useOutletContext } from 'react-router-dom';
-import { demoCardPin, demoPaymentOtp } from '../data/demoPaymentData.js';
-import { formatCurrency } from '../utils/formatCurrency.js';
+import { demoCardPin } from '../data/demoPaymentData.js';
+import { formatCurrency, formatCurrencyPrecise } from '../utils/formatCurrency.js';
 
 const scannerElementId = 'credit-card-qr-reader';
+const transactionChargeRate = 0.0004;
+
+function calculateTransactionFee(amount) {
+  if (!Number.isFinite(amount) || amount <= 0) return 0;
+  return Math.round(amount * transactionChargeRate * 100) / 100;
+}
+
+function createTransactionId() {
+  const digits = new Uint8Array(12);
+  window.crypto.getRandomValues(digits);
+  digits[0] = (digits[0] % 9) + 1;
+  return Array.from(digits, (digit) => digit % 10).join('');
+}
 
 async function stopAndClearScanner(scanner) {
   if (scanner.isScanning) await scanner.stop();
@@ -42,11 +55,12 @@ function parseUpiQr(value) {
   const upiId = url.searchParams.get('pa');
   const payee = url.searchParams.get('pn') || upiId;
   const currency = url.searchParams.get('cu');
+  const remarks = url.searchParams.get('tn')?.trim() || 'QR merchant payment';
 
   if (!upiId || !payee) return { error: 'This QR code is missing payment details.' };
   if (currency && currency !== 'INR') return { error: 'Only INR payments are supported.' };
 
-  return { upiId, payee };
+  return { upiId, payee, remarks };
 }
 
 function ScanPage() {
@@ -58,23 +72,26 @@ function ScanPage() {
   const [manualAmount, setManualAmount] = useState('');
   const [requiresPin, setRequiresPin] = useState(false);
   const [cardPin, setCardPin] = useState('');
-  const [requiresOtp, setRequiresOtp] = useState(false);
-  const [paymentOtp, setPaymentOtp] = useState('');
   const [paymentError, setPaymentError] = useState('');
   const [paymentSuccess, setPaymentSuccess] = useState(null);
+  const [shareMessage, setShareMessage] = useState('');
+  const [transactionIdCopyMessage, setTransactionIdCopyMessage] = useState('');
   const scannerRef = useRef(null);
   const scannerSessionRef = useRef(0);
   const scannerStartingRef = useRef(false);
   const qrHandledRef = useRef(false);
   const mountedRef = useRef(false);
   const imageInputRef = useRef(null);
-  const { account, balance, onPurchase } = useOutletContext();
+  const { account, balance, onPurchase, paymentAccounts } = useOutletContext();
   const availableCredit = Math.max(account.creditLimit - balance, 0);
   const scannedPayment = rawQr ? parseUpiQr(rawQr) : null;
   const amount = Number(manualAmount);
-  const validAmount = Number.isFinite(amount) && amount > 0 && amount <= availableCredit;
-  const amountLimitError = Number.isFinite(amount) && amount > availableCredit
-    ? `This amount is above your available credit of ${formatCurrency(availableCredit)}.`
+  const transactionFee = calculateTransactionFee(amount);
+  const totalDebit = amount + transactionFee;
+  const validAmount = Number.isFinite(amount) && amount > 0 && totalDebit <= availableCredit;
+  const maxPayableAmount = Math.floor((availableCredit / (1 + transactionChargeRate)) * 100) / 100;
+  const amountLimitError = Number.isFinite(amount) && amount > 0 && totalDebit > availableCredit
+    ? `This amount plus the ${formatCurrencyPrecise(transactionFee)} transaction charge exceeds your available credit of ${formatCurrency(availableCredit)}.`
     : '';
 
   const acceptScannedQr = useCallback((decodedText) => {
@@ -82,10 +99,9 @@ function ScanPage() {
     setManualAmount('');
     setRequiresPin(false);
     setCardPin('');
-    setRequiresOtp(false);
-    setPaymentOtp('');
     setPaymentSuccess(null);
     setPaymentError('');
+    setShareMessage('');
   }, []);
 
   const stopCamera = useCallback(async () => {
@@ -142,8 +158,6 @@ function ScanPage() {
     setManualAmount('');
     setRequiresPin(false);
     setCardPin('');
-    setRequiresOtp(false);
-    setPaymentOtp('');
     setPaymentSuccess(null);
 
     let scanner;
@@ -240,8 +254,6 @@ function ScanPage() {
     setManualAmount('');
     setRequiresPin(false);
     setCardPin('');
-    setRequiresOtp(false);
-    setPaymentOtp('');
     setPaymentSuccess(null);
     let scanner;
     let sessionId;
@@ -291,8 +303,8 @@ function ScanPage() {
       return;
     }
     if (!validAmount) {
-      setPaymentError(amount > availableCredit
-        ? `This amount is above your available credit of ${formatCurrency(availableCredit)}.`
+      setPaymentError(totalDebit > availableCredit
+        ? `This amount plus the ${formatCurrencyPrecise(transactionFee)} transaction charge exceeds your available credit of ${formatCurrency(availableCredit)}.`
         : 'Enter a valid payment amount.');
       return;
     }
@@ -301,7 +313,7 @@ function ScanPage() {
     setRequiresPin(true);
   };
 
-  const handlePinSubmit = (event) => {
+  const handlePaymentSubmit = (event) => {
     event.preventDefault();
     setPaymentError('');
 
@@ -315,37 +327,91 @@ function ScanPage() {
       return;
     }
 
-    setRequiresPin(false);
-    setRequiresOtp(true);
-    setCardPin('');
-    setPaymentError('');
-  };
-
-  const handleOtpSubmit = (event) => {
-    event.preventDefault();
-    setPaymentError('');
-
-    if (!/^\d{6}$/.test(paymentOtp)) {
-      setPaymentError('Enter the 6-digit demo payment OTP.');
-      return;
-    }
-    if (paymentOtp !== demoPaymentOtp) {
-      setPaymentOtp('');
-      setPaymentError('Incorrect demo OTP. Check the sample OTP below and try again.');
-      return;
-    }
-
-    if (!onPurchase(scannedPayment.payee, amount)) {
+    if (!onPurchase(scannedPayment.payee, amount, transactionFee)) {
       setPaymentError('Payment declined. Check your available credit and try again.');
       return;
     }
 
-    setPaymentSuccess({ merchant: scannedPayment.payee, amount });
+    const paidAt = new Date();
+    setPaymentSuccess({
+      merchant: scannedPayment.payee,
+      amount,
+      fee: transactionFee,
+      totalDebit,
+      feeRecipient: 'Bank account (demo settlement)',
+      date: paidAt.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }),
+      transactionId: createTransactionId(),
+      toUpiId: scannedPayment.upiId,
+      fromUpiId: paymentAccounts?.upi?.[0]?.address || 'Not linked',
+      cardName: account.cardName,
+      cardNumber: account.cardNumber,
+      paymentInstrument: 'Credit card',
+      paymentMode: 'UPI QR',
+      remarks: scannedPayment.remarks,
+    });
     setRequiresPin(false);
     setCardPin('');
-    setRequiresOtp(false);
-    setPaymentOtp('');
     setPaymentError('');
+  };
+
+  const handleShareReceipt = async () => {
+    const receiptText = [
+      'Payment successful',
+      `Paid to: ${paymentSuccess.merchant}`,
+      `Amount: ${formatCurrencyPrecise(paymentSuccess.amount)}`,
+      `Transaction charge (Tr.c): ${formatCurrencyPrecise(paymentSuccess.fee)}`,
+      `Total card debit: ${formatCurrencyPrecise(paymentSuccess.totalDebit)}`,
+      `Fee recipient: ${paymentSuccess.feeRecipient}`,
+      `To UPI ID: ${paymentSuccess.toUpiId}`,
+      `From UPI ID: ${paymentSuccess.fromUpiId}`,
+      `Debited card: ${paymentSuccess.cardName} ${paymentSuccess.cardNumber}`,
+      `Payment instrument: ${paymentSuccess.paymentInstrument}`,
+      `Payment mode: ${paymentSuccess.paymentMode}`,
+      `Remarks: ${paymentSuccess.remarks}`,
+      `Date: ${paymentSuccess.date}`,
+      `Transaction ID: ${paymentSuccess.transactionId}`,
+    ].join('\n');
+
+    setShareMessage('');
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'Payment receipt', text: receiptText });
+      } catch (error) {
+        if (error.name !== 'AbortError') {
+          console.error('Unable to share the payment receipt.', error);
+          setShareMessage('The receipt could not be shared. Try again.');
+        }
+      }
+      return;
+    }
+
+    if (!navigator.clipboard?.writeText) {
+      setShareMessage('Sharing is not available in this browser.');
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(receiptText);
+      setShareMessage('Receipt copied. You can paste it into a message.');
+    } catch (error) {
+      console.error('Unable to copy the payment receipt.', error);
+      setShareMessage('The receipt could not be copied. Try again.');
+    }
+  };
+
+  const handleCopyTransactionId = async () => {
+    setTransactionIdCopyMessage('');
+    if (!navigator.clipboard?.writeText) {
+      setTransactionIdCopyMessage('Clipboard access is unavailable in this browser.');
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(paymentSuccess.transactionId);
+      setTransactionIdCopyMessage('Transaction ID copied.');
+    } catch (error) {
+      console.error('Unable to copy the transaction ID.', error);
+      setTransactionIdCopyMessage('Could not copy the transaction ID. Try again.');
+    }
   };
 
   const resetScanner = () => {
@@ -353,10 +419,9 @@ function ScanPage() {
     setManualAmount('');
     setRequiresPin(false);
     setCardPin('');
-    setRequiresOtp(false);
-    setPaymentOtp('');
     setPaymentError('');
     setPaymentSuccess(null);
+    setShareMessage('');
     void startCamera();
   };
 
@@ -366,12 +431,55 @@ function ScanPage() {
         <div>
           <p className="welcome-date">PAY WITH YOUR HORIZON CARD</p>
           <h1>Scan &amp; pay<span>.</span></h1>
-          <p className="welcome-subtitle">Scan a merchant QR, enter the amount, then verify your demo card PIN and OTP.</p>
+          <p className="welcome-subtitle">Scan a merchant QR, enter the amount, and confirm with your demo card PIN.</p>
         </div>
       </section>
 
       <section className="scan-layout">
-        <div className="panel scan-panel">
+        {scannedPayment && !scannedPayment.error ? (
+          <section className="panel scan-panel scanned-payment-panel" aria-labelledby="scanned-payment-heading">
+            <div className="panel-heading"><div><p className="eyebrow">QR CODE DETECTED</p><h2 id="scanned-payment-heading">{requiresPin ? 'Enter card PIN' : 'Review and pay'}</h2></div><span className="scan-verified"><Check size={14} /> UPI</span></div>
+            <div className="scanned-merchant"><span className="merchant-avatar">{scannedPayment.payee.slice(0, 1).toUpperCase()}</span><div><strong>{scannedPayment.payee}</strong><small>{scannedPayment.upiId}</small></div></div>
+            {requiresPin ? (
+              <>
+                <div className="scanned-amount"><span>To merchant</span><strong>{formatCurrencyPrecise(amount)}</strong></div>
+                <div className="scan-fee-breakdown" aria-label="Payment amount breakdown">
+                  <div><span>Transaction charge (Tr.c · 0.04%)</span><strong>{formatCurrencyPrecise(transactionFee)}</strong></div>
+                  <div className="scan-total-debit"><span>Total card debit</span><strong>{formatCurrencyPrecise(totalDebit)}</strong></div>
+                  <small>Transaction charge is allocated to a bank account in this demo.</small>
+                </div>
+                <form className="scan-pin-form" onSubmit={handlePaymentSubmit}>
+                  <label className="field-label" htmlFor="card-pin">6-digit demo card PIN
+                    <input id="card-pin" className="payment-input scan-pin-input" type="password" inputMode="numeric" autoComplete="off" maxLength={6} value={cardPin} onChange={(event) => { setCardPin(event.target.value.replace(/\D/g, '').slice(0, 6)); setPaymentError(''); }} placeholder="Enter 6-digit PIN" />
+                  </label>
+                  <p className="scan-pin-demo">Demo PIN: <strong>{demoCardPin}</strong>. Never enter your real card PIN in this prototype.</p>
+                  {paymentError && <p className="scan-error" role="alert"><CircleAlert size={15} />{paymentError}</p>}
+                  <div className="scan-pin-actions">
+                    <button className="button-secondary" type="button" onClick={() => { setRequiresPin(false); setCardPin(''); setPaymentError(''); }}>Back</button>
+                    <button className="button-primary" type="submit"><span>Pay {formatCurrencyPrecise(totalDebit)}</span><ArrowRight size={15} /></button>
+                  </div>
+                </form>
+              </>
+            ) : (
+              <>
+                <label className="field-label scan-amount-label" htmlFor="scan-amount">Payment amount (₹)
+                  <input id="scan-amount" className="payment-input" type="number" min="1" max={maxPayableAmount} value={manualAmount} onChange={(event) => { setManualAmount(event.target.value); setPaymentError(''); }} placeholder="Enter the amount" />
+                </label>
+                <p className="scan-impact-note">Available credit: {formatCurrency(availableCredit)}. A 0.04% transaction charge (Tr.c) is added to your card debit.</p>
+                {amount > 0 && Number.isFinite(amount) && (
+                  <div className="scan-fee-breakdown" aria-label="Payment amount breakdown">
+                    <div><span>To merchant</span><strong>{formatCurrencyPrecise(amount)}</strong></div>
+                    <div><span>Transaction charge (Tr.c · 0.04%)</span><strong>{formatCurrencyPrecise(transactionFee)}</strong></div>
+                    <div className="scan-total-debit"><span>Total card debit</span><strong>{formatCurrencyPrecise(totalDebit)}</strong></div>
+                    <small>Transaction charge is allocated to a bank account in this demo.</small>
+                  </div>
+                )}
+                {(paymentError || amountLimitError) && <p className="scan-error" role="alert"><CircleAlert size={15} />{paymentError || amountLimitError}</p>}
+                <button className="button-primary scan-pay-button" disabled={!validAmount} onClick={handleAmountContinue}>Continue <ArrowRight size={16} /></button>
+              </>
+            )}
+          </section>
+        ) : <div className="panel scan-panel">
           <div className="scan-panel-heading"><span className="scan-heading-icon"><ScanLine size={19} /></span><div><h2>Scan a payment QR</h2><p>Point your camera at a merchant UPI QR code.</p></div></div>
           <div className={`scanner-frame${cameraRunning ? ' scanner-live' : ''}`}>
             <div id={scannerElementId} className="scanner-engine" aria-hidden={!cameraRunning} />
@@ -387,7 +495,7 @@ function ScanPage() {
             <input ref={imageInputRef} className="scan-image-input" type="file" accept="image/*" onChange={handleImageSelection} aria-label="Select QR code image" hidden />
           </div>
           <p className="scan-demo-note"><ShieldCheck size={15} />Only UPI payment QR codes are supported. Payments in this prototype are simulated.</p>
-        </div>
+        </div>}
 
         <aside className="panel available-credit-panel">
           <p className="eyebrow">AVAILABLE TO SPEND</p>
@@ -398,62 +506,63 @@ function ScanPage() {
         </aside>
       </section>
 
-      {paymentSuccess ? (
-        <section className="panel scan-success-panel" aria-live="polite">
-          <span className="scan-success-icon"><Check size={24} /></span>
-          <p className="eyebrow">PAYMENT CONFIRMED</p>
-          <h2>Payment successful</h2>
-          <p className="scan-success-amount">{formatCurrency(paymentSuccess.amount)}</p>
-          <p className="scan-success-merchant">Paid to {paymentSuccess.merchant} using your Horizon card.</p>
-          <p className="scan-success-credit">Available credit remaining: <strong>{formatCurrency(availableCredit)}</strong></p>
-          <div className="scan-success-actions">
-            <Link className="button-secondary" to="/activity">View history <ArrowRight size={15} /></Link>
-            <button className="button-primary" onClick={resetScanner}>Scan another QR <ScanLine size={15} /></button>
+      {paymentSuccess && (
+        <section className="scan-success-screen" aria-live="polite">
+          <div className="scan-success-content">
+            <span className="scan-success-icon"><Check size={28} strokeWidth={3} /></span>
+            <p className="scan-success-kicker">PAYMENT COMPLETE</p>
+            <h2>Payment successful</h2>
+            <p className="scan-success-amount">{formatCurrencyPrecise(paymentSuccess.totalDebit)}</p>
+            <p className="scan-success-amount-caption">Total debited · {formatCurrencyPrecise(paymentSuccess.amount)} to merchant + {formatCurrencyPrecise(paymentSuccess.fee)} Tr.c</p>
+            <p className="scan-success-merchant">Paid to <strong>{paymentSuccess.merchant}</strong></p>
+            <section className="scan-receipt-details" aria-label="Transaction details">
+              <h3>Transaction details</h3>
+              <dl>
+                {[
+                  ['Transaction ID', paymentSuccess.transactionId],
+                  ['Date & time', paymentSuccess.date],
+                  ['Merchant amount', formatCurrencyPrecise(paymentSuccess.amount)],
+                  ['Transaction charge (Tr.c · 0.04%)', formatCurrencyPrecise(paymentSuccess.fee)],
+                  ['Total card debit', formatCurrencyPrecise(paymentSuccess.totalDebit)],
+                  ['Fee recipient', paymentSuccess.feeRecipient],
+                  ['To UPI ID', paymentSuccess.toUpiId],
+                  ['From UPI ID', paymentSuccess.fromUpiId],
+                  ['Debited card', `${paymentSuccess.cardName} · ${paymentSuccess.cardNumber}`],
+                  ['Payment instrument', paymentSuccess.paymentInstrument],
+                  ['Payment mode', paymentSuccess.paymentMode],
+                  ['Remarks', paymentSuccess.remarks],
+                  ['Available credit', formatCurrency(availableCredit)],
+                ].map(([label, value]) => (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>{label === 'Transaction ID' ? (
+                      <span className="scan-transaction-id">
+                        <span>{value}</span>
+                        <button className="scan-copy-button" type="button" onClick={() => void handleCopyTransactionId()} aria-label="Copy transaction ID" title="Copy transaction ID"><Copy size={14} /></button>
+                      </span>
+                    ) : value}</dd>
+                  </div>
+                ))}
+              </dl>
+              {transactionIdCopyMessage && <p className="scan-copy-message" role="status">{transactionIdCopyMessage}</p>}
+            </section>
+            <section className="scan-payment-process" aria-label="Payment process">
+              <h3>Payment process</h3>
+              <ol>
+                <li><span className="scan-process-check"><Check size={12} /></span><div><strong>Payment initiated</strong><small>{formatCurrencyPrecise(paymentSuccess.amount)} payment request created</small></div></li>
+                <li><span className="scan-process-check"><Check size={12} /></span><div><strong>Card verified</strong><small>Demo card PIN verified securely</small></div></li>
+                <li><span className="scan-process-check"><Check size={12} /></span><div><strong>Payment processed</strong><small>{formatCurrencyPrecise(paymentSuccess.totalDebit)} debited · {formatCurrencyPrecise(paymentSuccess.fee)} Tr.c allocated to bank account</small></div></li>
+                <li><span className="scan-process-check"><Check size={12} /></span><div><strong>Payment successful</strong><small>Payment completed · {paymentSuccess.date}</small></div></li>
+              </ol>
+            </section>
+            {shareMessage && <p className="scan-share-message" role="status">{shareMessage}</p>}
+            <div className="scan-success-actions">
+              <button className="button-primary" type="button" onClick={() => void handleShareReceipt()}><Share2 size={16} /> Share receipt</button>
+              <Link className="button-secondary" to="/activity">View history <ArrowRight size={15} /></Link>
+            </div>
+            <button className="scan-another-link" type="button" onClick={resetScanner}><ScanLine size={15} /> Make another payment</button>
+            <p className="scan-demo-note"><ShieldCheck size={15} />Demo payment only. No real funds were moved.</p>
           </div>
-          <p className="scan-demo-note"><ShieldCheck size={15} />This was a demo payment. No real funds were moved.</p>
-        </section>
-      ) : scannedPayment && !scannedPayment.error && (
-        <section className="panel scanned-payment-panel" aria-labelledby="scanned-payment-heading">
-          <div className="panel-heading"><div><p className="eyebrow">QR CODE DETECTED</p><h2 id="scanned-payment-heading">{requiresOtp ? 'Verify payment OTP' : requiresPin ? 'Verify card PIN' : 'Enter payment amount'}</h2></div><span className="scan-verified"><Check size={14} /> UPI</span></div>
-          <div className="scanned-merchant"><span className="merchant-avatar">{scannedPayment.payee.slice(0, 1).toUpperCase()}</span><div><strong>{scannedPayment.payee}</strong><small>{scannedPayment.upiId}</small></div></div>
-          {requiresOtp ? (
-            <>
-              <div className="scanned-amount"><span>Payment amount</span><strong>{formatCurrency(amount)}</strong></div>
-              <form className="scan-pin-form" onSubmit={handleOtpSubmit}>
-                <label className="field-label" htmlFor="payment-otp">6-digit demo OTP
-                  <input id="payment-otp" className="payment-input scan-pin-input" type="password" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={paymentOtp} onChange={(event) => { setPaymentOtp(event.target.value.replace(/\D/g, '').slice(0, 6)); setPaymentError(''); }} placeholder="Enter 6-digit OTP" />
-                </label>
-                <p className="scan-pin-demo">Demo OTP: <strong>{demoPaymentOtp}</strong>. No SMS is sent by this prototype.</p>
-                <div className="scan-pin-actions">
-                  <button className="button-secondary" type="button" onClick={() => { setRequiresOtp(false); setRequiresPin(true); setPaymentOtp(''); setPaymentError(''); }}>Back to PIN</button>
-                  <button className="button-primary" type="submit">Verify OTP &amp; pay <ArrowRight size={15} /></button>
-                </div>
-              </form>
-            </>
-          ) : requiresPin ? (
-            <>
-              <div className="scanned-amount"><span>Payment amount</span><strong>{formatCurrency(amount)}</strong></div>
-              <form className="scan-pin-form" onSubmit={handlePinSubmit}>
-                <label className="field-label" htmlFor="card-pin">6-digit demo card PIN
-                  <input id="card-pin" className="payment-input scan-pin-input" type="password" inputMode="numeric" autoComplete="off" maxLength={6} value={cardPin} onChange={(event) => { setCardPin(event.target.value.replace(/\D/g, '').slice(0, 6)); setPaymentError(''); }} placeholder="Enter 6-digit PIN" />
-                </label>
-                <p className="scan-pin-demo">Demo PIN: <strong>{demoCardPin}</strong>. Never enter your real card PIN in this prototype.</p>
-                <div className="scan-pin-actions">
-                  <button className="button-secondary" type="button" onClick={() => { setRequiresPin(false); setCardPin(''); setPaymentError(''); }}>Back to amount</button>
-                  <button className="button-primary" type="submit">Continue to OTP <ArrowRight size={15} /></button>
-                </div>
-              </form>
-            </>
-          ) : (
-            <>
-              <label className="field-label scan-amount-label" htmlFor="scan-amount">Payment amount (₹)
-                <input id="scan-amount" className="payment-input" type="number" min="1" max={availableCredit} value={manualAmount} onChange={(event) => { setManualAmount(event.target.value); setPaymentError(''); }} placeholder="Enter the amount" />
-              </label>
-              <p className="scan-impact-note">Enter the amount you want to pay. It must not exceed your available credit of {formatCurrency(availableCredit)}.</p>
-            </>
-          )}
-          {(paymentError || amountLimitError) && <p className="scan-error" role="alert"><CircleAlert size={15} />{paymentError || amountLimitError}</p>}
-          {!requiresPin && !requiresOtp && <button className="button-primary scan-pay-button" disabled={!validAmount} onClick={handleAmountContinue}>Pay {formatCurrency(validAmount ? amount : 0)} with card <ArrowRight size={16} /></button>}
         </section>
       )}
     </>

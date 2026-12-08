@@ -11,6 +11,7 @@ import SignupPage from './pages/SignupPage.jsx';
 import SearchPage from './pages/SearchPage.jsx';
 import AlertsPage from './pages/AlertsPage.jsx';
 import ScanPage from './pages/ScanPage.jsx';
+import ProfitPage from './pages/ProfitPage.jsx';
 import GuestRoute from './routing/GuestRoute.jsx';
 import ProtectedRoute from './routing/ProtectedRoute.jsx';
 
@@ -32,6 +33,7 @@ function App() {
               <Route path="search" element={<SearchPage />} />
               <Route path="scan" element={<ScanPage />} />
               <Route path="alerts" element={<AlertsPage />} />
+              <Route path="profit" element={<ProfitPage />} />
             </Route>
           </Route>
           <Route path="*" element={<NotFoundPage />} />

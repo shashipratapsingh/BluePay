@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { ArrowRight, CircleHelp, History, LayoutDashboard, MoreHorizontal, RefreshCw, X } from 'lucide-react';
+import { ArrowRight, CircleHelp, History, LayoutDashboard, MoreHorizontal, RefreshCw, TrendingUp, X } from 'lucide-react';
 import { account } from '../../data/creditCardData.js';
 import useAuth from '../../contexts/useAuth.js';
 import Brand from './Brand.jsx';
@@ -8,6 +8,7 @@ const navigation = [
   { to: '/', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/activity', label: 'Activity', icon: History },
   { to: '/how-it-works', label: 'How it works', icon: RefreshCw },
+  { to: '/profit', label: 'Profit', icon: TrendingUp },
 ];
 
 function Sidebar({ mobileOpen, onClose }) {

@@ -159,6 +159,8 @@ h1, h2, h3 { font-family: Manrope, sans-serif; }
 .transaction-details i { width: 3px; height: 3px; display: inline-block; margin: 0 5px 2px; background: #c4cbc5; border-radius: 50%; }
 .transaction-amount { display: grid; justify-items: end; gap: 4px; color: #37463c; font-size: 10px; font-weight: 700; white-space: nowrap; }
 .transaction-amount small { color: #70a17a; font-size: 8px; font-weight: 500; }
+.transaction-amount-breakdown { max-width: 190px; color: #37463c; font-size: 9px; line-height: 1.4; text-align: right; white-space: normal; }
+.transaction-amount-breakdown small, .transaction-amount .transaction-total-debit { color: #8792a6; font-size: 8px; }
 
 .journey-panel { margin-top: 17px; padding-bottom: 19px; }
 .journey-heading { margin-bottom: 19px; }
@@ -554,7 +556,7 @@ button:focus-visible, a:focus-visible, select:focus-visible { outline-color: #9b
 .credit-usage-note { display: flex; justify-content: space-between; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #edf0f5; font-size: 9px; }
 .credit-usage-note span { color: #8792a6; }
 .credit-usage-note b { color: #3e4d67; }
-.scanned-payment-panel { margin-top: 16px; padding: 20px; }
+.scanned-payment-panel { margin-top: 0; padding: 20px; }
 .scan-verified { display: inline-flex; align-items: center; gap: 4px; padding: 5px 8px; border-radius: 20px; background: #edf3fc; color: #345b92; font-size: 8px; font-weight: 700; }
 .scanned-merchant { display: flex; align-items: center; gap: 10px; margin-top: 17px; padding-bottom: 14px; border-bottom: 1px solid #edf0f5; }
 .merchant-avatar { width: 35px; height: 35px; display: grid; place-items: center; border-radius: 10px; background: #edf3fc; color: #345b92; font-weight: 700; }
@@ -568,6 +570,12 @@ button:focus-visible, a:focus-visible, select:focus-visible { outline-color: #9b
 .scan-impact-note { margin-top: 14px; }
 .scan-pay-button { min-width: 225px; margin-top: 14px; }
 .scan-pay-button:disabled { opacity: .75; }
+.scan-fee-breakdown { display: grid; gap: 7px; margin-top: 11px; padding: 11px 12px; border: 1px solid #e6ebf3; border-radius: 9px; background: #f8fafd; }
+.scan-fee-breakdown > div { display: flex; justify-content: space-between; gap: 12px; color: #64728a; font-size: 9px; }
+.scan-fee-breakdown > div strong { color: #34435d; font-size: 10px; }
+.scan-fee-breakdown .scan-total-debit { margin-top: 3px; padding-top: 8px; border-top: 1px solid #e2e8f1; color: #34435d; font-weight: 700; }
+.scan-fee-breakdown .scan-total-debit strong { color: #234b89; font-size: 11px; }
+.scan-fee-breakdown small { color: #8792a6; font-size: 8px; line-height: 1.4; }
 .search-field { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; padding: 0 13px; height: 47px; border: 1px solid #e2e8f1; border-radius: 9px; background: #fff; color: #7c8ba4; }
 .search-field:focus-within { border-color: #86a4d0; box-shadow: 0 0 0 3px #edf3fc; }
 .search-field input { width: 100%; height: 100%; border: 0; outline: 0; background: transparent; color: #34435d; font: inherit; font-size: 11px; }
@@ -633,15 +641,40 @@ button:focus-visible, a:focus-visible, select:focus-visible { outline-color: #9b
 .scan-pin-demo { margin: 8px 0 0; color: #8792a6; font-size: 8px; line-height: 1.5; }
 .scan-pin-demo strong { color: #345b92; letter-spacing: 1px; }
 .scan-pin-actions, .scan-success-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 9px; margin-top: 14px; }
-.scan-success-panel { display: grid; justify-items: center; margin-top: 16px; padding: 27px 20px; text-align: center; }
-.scan-success-icon { width: 48px; height: 48px; display: grid; place-items: center; margin-bottom: 12px; border-radius: 50%; background: #edf3fc; color: #345b92; }
-.scan-success-panel .eyebrow { margin-bottom: 4px; }
-.scan-success-panel h2 { margin: 0; color: #263550; font-size: 18px; }
-.scan-success-amount { margin: 10px 0 2px; color: #c45b68; font-family: Manrope, sans-serif; font-size: 26px; font-weight: 700; }
-.scan-success-merchant { margin: 0; color: #7f8ba0; font-size: 10px; }
-.scan-success-credit { margin: 13px 0 0; padding: 10px 14px; border-radius: 8px; background: #fafbfd; color: #7f8ba0; font-size: 9px; }
-.scan-success-credit strong { color: #c45b68; }
-.scan-success-panel .scan-demo-note { justify-content: center; }
+.scan-success-screen { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow-y: auto; padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom)); background: radial-gradient(ellipse at 50% 0, #e5eefb 0, #f3f6fb 48%, #edf2f9 100%); }
+.scan-success-content { width: min(100%, 560px); display: grid; flex: 0 0 auto; justify-items: center; margin: auto 0; padding: 34px 32px 28px; border: 1px solid #e1e8f2; border-radius: 22px; background: #fff; box-shadow: 0 22px 65px rgba(34, 59, 96, .13); text-align: center; animation: modal-in .35s ease-out both; }
+.scan-success-icon { width: 68px; height: 68px; display: grid; place-items: center; margin-bottom: 16px; border-radius: 50%; background: #e6f5eb; color: #27945a; box-shadow: 0 0 0 8px #f2faf4; }
+.scan-success-kicker { margin: 0 0 6px; color: #39815c; font-size: 9px; font-weight: 800; letter-spacing: 1.3px; }
+.scan-success-content h2 { margin: 0; color: #17233c; font-family: Manrope, sans-serif; font-size: 23px; letter-spacing: -.5px; }
+.scan-success-amount { margin: 15px 0 3px; color: green; font-family: Manrope, sans-serif; font-size: 35px; font-weight: 800; letter-spacing: -1px; }
+.scan-success-amount-caption { margin: 0 0 9px; color: #748199; font-size: 9px; line-height: 1.5; }
+.scan-success-merchant { margin: 0; color: #7f8ba0; font-size: 11px; }
+.scan-success-merchant strong { color: #34435d; }
+.scan-receipt-details { width: 100%; margin-top: 24px; padding: 16px 17px 7px; border: 1px solid #edf0f5; border-radius: 12px; background: #fafbfd; text-align: left; }
+.scan-receipt-details h3, .scan-payment-process h3 { margin: 0 0 6px; color: #34435d; font-family: Manrope, sans-serif; font-size: 12px; }
+.scan-receipt-details dl { margin: 0; }
+.scan-receipt-details dl > div { min-height: 39px; display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 7px 0; border-bottom: 1px dashed #e5eaf1; }
+.scan-receipt-details dl > div:last-child { border-bottom: 0; }
+.scan-receipt-details dt { flex: 0 0 39%; color: #8792a6; font-size: 10px; }
+.scan-receipt-details dd { min-width: 0; margin: 0; color: #34435d; font-size: 10px; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+.scan-transaction-id { display: inline-flex; align-items: center; justify-content: flex-end; gap: 7px; }
+.scan-copy-button { width: 27px; height: 27px; display: grid; flex: 0 0 auto; place-items: center; padding: 0; border: 1px solid #dfe6f0; border-radius: 7px; background: #fff; color: #3c659e; cursor: pointer; }
+.scan-copy-button:hover { border-color: #b6c8e1; background: #f0f4fb; }
+.scan-copy-message { margin: 7px 0 2px; color: #39815c; font-size: 9px; text-align: right; }
+.scan-payment-process { width: 100%; margin-top: 20px; padding: 0 3px; text-align: left; }
+.scan-payment-process h3 { margin-bottom: 13px; }
+.scan-payment-process ol { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.scan-payment-process li { min-height: 49px; position: relative; display: flex; align-items: flex-start; gap: 11px; }
+.scan-payment-process li:not(:last-child)::after { position: absolute; top: 24px; bottom: -1px; left: 10px; width: 1px; background: #cfe2d6; content: ''; }
+.scan-process-check { width: 21px; height: 21px; position: relative; z-index: 1; display: grid; flex: 0 0 auto; place-items: center; border: 1px solid #b8ddc4; border-radius: 50%; background: #e8f5ec; color: #26804d; }
+.scan-payment-process li > div { display: grid; gap: 3px; padding: 2px 0 10px; }
+.scan-payment-process li strong { color: #34435d; font-size: 10px; }
+.scan-payment-process li small { color: #8792a6; font-size: 9px; line-height: 1.4; }
+.scan-success-actions { width: 100%; justify-content: stretch; margin-top: 20px; }
+.scan-success-actions > * { flex: 1; }
+.scan-share-message { margin: 11px 0 -7px; color: #3c5378; font-size: 9px; }
+.scan-another-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 18px; padding: 5px; border: 0; background: transparent; color: #3c659e; font-size: 10px; font-weight: 700; cursor: pointer; }
+.scan-success-content .scan-demo-note { justify-content: center; margin-top: 16px; }
 
 @media (max-width: 420px) {
   .demo-customer-options { gap: 5px; }
@@ -649,4 +682,65 @@ button:focus-visible, a:focus-visible, select:focus-visible { outline-color: #9b
   .welcome-card-summary { align-items: flex-start; }
   .scan-pin-actions, .scan-success-actions { width: 100%; }
   .scan-pin-actions > button, .scan-success-actions > * { flex: 1; }
+  .scan-success-screen { align-items: center; justify-content: flex-start; padding: max(18px, env(safe-area-inset-top)) 13px max(18px, env(safe-area-inset-bottom)); }
+  .scan-success-content { padding: 27px 18px 22px; border-radius: 17px; }
+  .scan-success-content h2 { font-size: 21px; }
+  .scan-success-amount { font-size: 31px; }
+  .scan-receipt-details { padding-right: 11px; padding-left: 11px; }
+  .scan-receipt-details dt { flex-basis: 36%; }
+}
+
+.profit-filters { display: grid; grid-template-columns: minmax(210px, 1.6fr) repeat(3, minmax(125px, .8fr)) auto; align-items: end; gap: 11px; margin-bottom: 16px; padding: 16px; }
+.profit-search { height: 39px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid #e2e8f1; border-radius: 8px; background: #fff; color: #8190a7; }
+.profit-search input { width: 100%; height: 100%; border: 0; outline: 0; background: transparent; color: #34435d; font: inherit; font-size: 10px; }
+.profit-search input::placeholder { color: #9aa5b7; }
+.profit-filter-field { min-width: 0; display: grid; gap: 5px; color: #7f8ba0; font-size: 9px; font-weight: 600; }
+.profit-filter-field > span { display: flex; align-items: center; gap: 5px; }
+.profit-filter-field select, .profit-filter-field input { width: 100%; min-width: 0; height: 39px; padding: 0 9px; border: 1px solid #e2e8f1; border-radius: 8px; background: #fff; color: #34435d; font: inherit; font-size: 9px; }
+.profit-clear-filters { min-height: 36px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 0 8px; border: 0; background: transparent; color: #3c659e; font-size: 9px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.profit-table-panel { padding: 18px 0 0; }
+.profit-table-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 20px 14px; }
+.profit-table-heading .eyebrow { margin-bottom: 4px; }
+.profit-table-heading h2 { margin: 0; color: #263550; font-size: 16px; }
+.profit-count { display: inline-flex; align-items: center; gap: 6px; color: #728099; font-size: 9px; }
+.profit-table-scroll { width: 100%; overflow-x: auto; }
+.profit-table { width: 100%; min-width: 850px; border-collapse: collapse; text-align: left; }
+.profit-table th { padding: 11px 16px; border-top: 1px solid #edf0f5; border-bottom: 1px solid #e7ebf2; background: #f8fafd; color: #7c899f; font-size: 9px; font-weight: 700; letter-spacing: .3px; }
+.profit-table th:first-child, .profit-table td:first-child { padding-left: 20px; }
+.profit-table th:last-child, .profit-table td:last-child { padding-right: 20px; text-align: right; }
+.profit-table td { padding: 13px 16px; border-bottom: 1px solid #edf0f5; color: #34435d; font-size: 10px; vertical-align: middle; }
+.profit-user-cell, .profit-transaction-cell { min-width: 0; display: grid; gap: 4px; }
+.profit-user-cell strong, .profit-transaction-cell strong { color: #34435d; font-size: 10px; }
+.profit-user-cell > span, .profit-user-cell small, .profit-transaction-cell small, .profit-transaction-cell > span { color: #8792a6; font-size: 8px; line-height: 1.45; overflow-wrap: anywhere; }
+.profit-user-cell small b { color: #697891; }
+.profit-charge { color: #28774e; font-size: 11px; white-space: nowrap; }
+.profit-empty { height: 100px; color: #8792a6 !important; text-align: center; }
+.profit-pagination { min-height: 55px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 20px; color: #8792a6; font-size: 9px; }
+.profit-pagination > div { display: flex; align-items: center; gap: 10px; }
+.profit-pagination button { width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid #e2e8f1; border-radius: 7px; background: #fff; color: #3c5378; cursor: pointer; }
+.profit-pagination button:disabled { color: #b5bfce; cursor: not-allowed; }
+.profit-summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; margin-top: 17px; }
+.profit-summary-card { min-width: 0; display: grid; gap: 9px; padding: 15px; border: 1px solid #e4eaf3; border-radius: 10px; background: #fff; }
+.profit-summary-card > span { display: flex; align-items: center; gap: 6px; color: #7f8ba0; font-size: 9px; }
+.profit-summary-card > strong { color: #34435d; font-family: Manrope, sans-serif; font-size: 17px; letter-spacing: -.3px; }
+.profit-summary-total { border-color: #dce8f7; background: #f4f8fd; }
+.profit-summary-total > span, .profit-summary-total > span svg, .profit-summary-total > strong { color: #315d96; }
+.profit-demo-note { margin: 12px 0 0; color: #8792a6; font-size: 8px; text-align: right; }
+
+@media (max-width: 1000px) {
+  .profit-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .profit-search { grid-column: 1 / -1; }
+  .profit-clear-filters { justify-self: start; }
+}
+@media (max-width: 760px) {
+  .profit-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .profit-table-panel { padding-top: 16px; }
+}
+@media (max-width: 420px) {
+  .profit-filters { gap: 9px; padding: 13px; }
+  .profit-filter-user { grid-column: 1 / -1; }
+  .profit-table-heading, .profit-pagination { padding-right: 13px; padding-left: 13px; }
+  .profit-summary-card { padding: 12px; }
+  .profit-summary-card > strong { font-size: 15px; }
+  .profit-demo-note { text-align: left; }
 }
