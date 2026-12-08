@@ -4,7 +4,9 @@ import useAuth from '../contexts/useAuth.js';
 function GuestRoute() {
   const { user } = useAuth();
   const location = useLocation();
-  const destination = location.state?.from?.pathname ?? '/';
+  const destination = user?.role === 'admin'
+    ? '/admin'
+    : location.state?.from?.pathname ?? '/';
   return user ? <Navigate to={destination} replace /> : <Outlet />;
 }
 
