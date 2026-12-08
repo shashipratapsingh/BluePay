@@ -14,12 +14,18 @@ import ScanPage from './pages/ScanPage.jsx';
 import ProfitPage from './pages/ProfitPage.jsx';
 import GuestRoute from './routing/GuestRoute.jsx';
 import ProtectedRoute from './routing/ProtectedRoute.jsx';
+import AdminLayout from './admin/AdminLayout.jsx';
+import AdminPage from './admin/AdminPage.jsx';
 
 function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
         <Routes>
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<AdminPage section="dashboard" />} />
+            <Route path=":section" element={<AdminPage />} />
+          </Route>
           <Route element={<GuestRoute />}>
             <Route path="login" element={<LoginPage />} />
             <Route path="signup" element={<SignupPage />} />

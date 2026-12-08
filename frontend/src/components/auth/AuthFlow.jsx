@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Clock3, LockKeyhole, ShieldCheck } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { defaultCustomer, demoCustomers, getDemoCustomerByMobile } from '../../data/creditCardData.js';
-import { demoOtp, mobileNumberLength } from '../../data/authDemoData.js';
+import { demoAdminAccount, demoOtp, mobileNumberLength } from '../../data/authDemoData.js';
 import useAuth from '../../contexts/useAuth.js';
 import Brand from '../layout/Brand.jsx';
 
@@ -55,6 +55,7 @@ function AuthFlow({ mode }) {
       return;
     }
 
+    const isAdminLogin = !isSignup && mobile === demoAdminAccount.mobile;
     const customer = isSignup
       ? {
         ...defaultCustomer,
@@ -62,9 +63,13 @@ function AuthFlow({ mode }) {
         name: fullName.trim(),
         account: { ...defaultCustomer.account, name: fullName.trim() },
       }
-      : getDemoCustomerByMobile(mobile) ?? defaultCustomer;
-    signIn({ ...customer, mobile: `+91 ${mobile}` });
-    const destination = location.state?.from?.pathname ?? '/';
+      : isAdminLogin
+        ? { ...defaultCustomer, ...demoAdminAccount, role: 'admin', account: { ...defaultCustomer.account, name: demoAdminAccount.name } }
+        : getDemoCustomerByMobile(mobile) ?? defaultCustomer;
+    signIn({ ...customer, role: isAdminLogin ? 'admin' : customer.role, mobile: `+91 ${mobile}` });
+    const destination = isAdminLogin
+      ? '/admin'
+      : location.state?.from?.pathname ?? '/';
     navigate(destination, { replace: true });
   };
 
@@ -154,6 +159,15 @@ function AuthFlow({ mode }) {
                     <span>+91 {customer.mobile}</span>
                   </button>
                 ))}
+                <button
+                  aria-pressed={mobile === demoAdminAccount.mobile}
+                  className={mobile === demoAdminAccount.mobile ? 'demo-customer-selected' : ''}
+                  onClick={() => setMobile(demoAdminAccount.mobile)}
+                  type="button"
+                >
+                  <strong>BT Credit Card Admin</strong>
+                  <span>+91 {demoAdminAccount.mobile} · Admin demo</span>
+                </button>
               </div>
             </section>
           )}

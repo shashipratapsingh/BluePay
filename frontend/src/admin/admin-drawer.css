@@ -1,0 +1,12 @@
+.admin-sidebar-heading{display:flex;align-items:center;justify-content:space-between}
+.admin-sidebar-heading .admin-brand{flex:1}
+.admin-sidebar-close{display:none;width:32px;height:32px;place-items:center;border:1px solid #e8eeea;border-radius:7px;background:#fff;color:#63746a;cursor:pointer}
+
+@media(max-width:780px){
+  .admin-sidebar{width:270px;max-width:calc(100vw - 54px);transform:translateX(-105%);transition:transform .22s ease;box-shadow:12px 0 34px #15261c1a}
+  .admin-sidebar.admin-sidebar-open{transform:translateX(0)}
+  .admin-sidebar-heading .admin-brand{padding-bottom:18px}
+  .admin-sidebar-close{display:grid}
+  .admin-menu-button{display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--admin-line);border-radius:8px;background:#fff;color:#354d3e;cursor:pointer;touch-action:manipulation}
+  .admin-backdrop{display:block;position:fixed;inset:0;z-index:25;border:0;background:#10211866}
+}
