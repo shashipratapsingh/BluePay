@@ -2,12 +2,8 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Clock3, LockKeyhole, ShieldCheck } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { defaultCustomer, demoCustomers, getDemoCustomerByMobile } from '../../data/creditCardData.js';
-<<<<<<< HEAD
-import { demoAdminAccount, demoOtp, mobileNumberLength } from '../../data/authDemoData.js';
-=======
 import { demoOtp, mobileNumberLength } from '../../data/authDemoData.js';
 import { getStoredSignupCustomer, storeSignupCustomer } from '../../utils/customerWelcomeStorage.js';
->>>>>>> Sujit_08/12/26_creditCard
 import useAuth from '../../contexts/useAuth.js';
 import Brand from '../layout/Brand.jsx';
 
@@ -60,7 +56,6 @@ function AuthFlow({ mode }) {
       return;
     }
 
-    const isAdminLogin = !isSignup && mobile === demoAdminAccount.mobile;
     const customer = isSignup
       ? {
         ...defaultCustomer,
@@ -82,20 +77,10 @@ function AuthFlow({ mode }) {
           cardStatus: 'Application received',
         },
       }
-<<<<<<< HEAD
-      : isAdminLogin
-        ? { ...defaultCustomer, ...demoAdminAccount, role: 'admin', account: { ...defaultCustomer.account, name: demoAdminAccount.name } }
-        : getDemoCustomerByMobile(mobile) ?? defaultCustomer;
-    signIn({ ...customer, role: isAdminLogin ? 'admin' : customer.role, mobile: `+91 ${mobile}` });
-    const destination = isAdminLogin
-      ? '/admin'
-      : location.state?.from?.pathname ?? '/';
-=======
       : getStoredSignupCustomer(mobile) ?? getDemoCustomerByMobile(mobile) ?? defaultCustomer;
     if (isSignup) storeSignupCustomer(mobile, customer);
     signIn({ ...customer, mobile: `+91 ${mobile}` });
     const destination = location.state?.from?.pathname ?? '/';
->>>>>>> Sujit_08/12/26_creditCard
     navigate(destination, { replace: true });
   };
 
@@ -169,41 +154,6 @@ function AuthFlow({ mode }) {
             </form>
           )}
 
-<<<<<<< HEAD
-          {!isSignup && step === 'mobile' && (
-            <section className="demo-customer-picker" aria-label="Available demo customer accounts">
-              <p>Try a demo account</p>
-              <div className="demo-customer-options">
-                {demoCustomers.map((customer) => (
-                  <button
-                    aria-pressed={mobile === customer.mobile}
-                    className={mobile === customer.mobile ? 'demo-customer-selected' : ''}
-                    key={customer.id}
-                    onClick={() => setMobile(customer.mobile)}
-                    type="button"
-                  >
-                    <strong>{customer.name}</strong>
-                    <span>+91 {customer.mobile}</span>
-                  </button>
-                ))}
-                <button
-                  aria-pressed={mobile === demoAdminAccount.mobile}
-                  className={mobile === demoAdminAccount.mobile ? 'demo-customer-selected' : ''}
-                  onClick={() => setMobile(demoAdminAccount.mobile)}
-                  type="button"
-                >
-                  <strong>BT Credit Card Admin</strong>
-                  <span>+91 {demoAdminAccount.mobile} · Admin demo</span>
-                </button>
-              </div>
-            </section>
-          )}
-          <div className="demo-otp-note"><LockKeyhole size={15} /><span><strong>Prototype mode</strong>{step === 'otp' ? <>Demo OTP: <b>{demoOtp}</b></> : 'Choose a demo account above, or use any valid 10-digit number.'}</span></div>
-          <div className="auth-switch">
-            {isSignup ? <>Already have an account? <Link to="/login">Sign in</Link></> : <>New to Horizon? <Link to="/signup">Create an account</Link></>}
-          </div>
-=======
->>>>>>> Sujit_08/12/26_creditCard
           <p className="auth-terms">By continuing, you agree to our <span>Terms</span> and <span>Privacy Policy</span>.</p>
           <div className="auth-success-hint"><Check size={13} /> Your account information stays private and secure.</div>
         </div>
