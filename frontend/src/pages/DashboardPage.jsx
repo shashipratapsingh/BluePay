@@ -13,7 +13,7 @@ import useAuth from '../contexts/useAuth.js';
 function DashboardPage() {
   const [paymentOpen, setPaymentOpen] = useState(false);
   const navigate = useNavigate();
-  const { account, balance, cardJourney, paymentAccounts, transactions, onPayment } = useOutletContext();
+  const { account, balance, billingSummary, cardJourney, paymentAccounts, transactions, onPayment } = useOutletContext();
   const { user } = useAuth();
   const availableCredit = account.creditLimit - balance;
 
@@ -37,6 +37,7 @@ function DashboardPage() {
         <div className="credit-overview">
           <div className="section-title-row"><div><p className="eyebrow">YOUR CARD</p><h2>{account.cardName}</h2></div><button className="icon-button more-button" aria-label="More card options"><MoreHorizontal size={20} /></button></div>
           <CreditCardVisual availableCredit={availableCredit} cardNumber={account.cardNumber} creditLimit={account.creditLimit} name={account.name} />
+          {billingSummary?.totalCharges > 0 && <p className="credit-charge-impact"><span>Balance after bill charges <small>Illustrative</small></span><strong>{formatCurrency(Math.max(availableCredit - billingSummary.totalCharges, 0))}</strong></p>}
           <div className="credit-summary">
             <div><span>Credit limit</span><strong>{formatCurrency(account.creditLimit)}</strong></div>
             <span className="summary-divider" />
@@ -44,7 +45,7 @@ function DashboardPage() {
             <Link to="/how-it-works" aria-label="Learn how credit works"><ArrowRight size={17} /></Link>
           </div>
         </div>
-        <BillCard account={account} balance={balance} onPay={() => setPaymentOpen(true)} onStatement={() => navigate('/statements')} />
+        <BillCard account={account} balance={balance} billingSummary={billingSummary} onPay={() => setPaymentOpen(true)} onStatement={() => navigate('/statements')} />
       </section>
 
       <section className="insight-strip">
@@ -59,7 +60,7 @@ function DashboardPage() {
       <FeatureGrid />
       <footer className="page-footer"><span>Horizon Credit Services</span><span>Use your card with confidence. We’re here if you need us.</span><a href="mailto:support@horizon.example">Get support <ArrowRight size={13} /></a></footer>
 
-      {paymentOpen && <PaymentModal account={account} balance={balance} onClose={() => setPaymentOpen(false)} onPayment={handlePayment} paymentAccounts={paymentAccounts} />}
+      {paymentOpen && <PaymentModal account={account} balance={billingSummary?.totalAmountDue ?? balance} minimumDueAmount={billingSummary?.minimumDueRemaining} onClose={() => setPaymentOpen(false)} onPayment={handlePayment} paymentAccounts={paymentAccounts} />}
     </>
   );
 }

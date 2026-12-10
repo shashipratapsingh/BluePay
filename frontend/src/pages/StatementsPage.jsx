@@ -3,7 +3,8 @@ import { Link, useOutletContext } from 'react-router-dom';
 import { formatCurrency } from '../utils/formatCurrency.js';
 
 function StatementsPage() {
-  const { account, balance } = useOutletContext();
+  const { account, balance, billingSummary } = useOutletContext();
+  const totalDue = billingSummary?.totalAmountDue ?? balance;
   const paymentTotal = Math.max(account.outstanding - balance, 0);
 
   return (
@@ -22,13 +23,15 @@ function StatementsPage() {
         </div>
         <div className="statement-summary">
           <div><span>Purchases this cycle</span><strong>{formatCurrency(account.outstanding)}</strong></div>
-          <div><span>Minimum amount due</span><strong>{formatCurrency(Math.min(account.minimumDue, balance))}</strong></div>
+          <div><span>Minimum amount due</span><strong>{formatCurrency(billingSummary?.minimumDueRemaining ?? Math.min(account.minimumDue, balance))}</strong></div>
           <div><span>Payment due date</span><strong>{account.dueDate}</strong></div>
           <div><span>Payments & refunds</span><strong>{formatCurrency(paymentTotal)}</strong></div>
-          <div><span>Applicable charges & interest</span><strong>{formatCurrency(account.chargesAndInterest)}</strong></div>
-          <div><span>Total amount due</span><strong>{formatCurrency(balance)}</strong></div>
+          <div><span>Finance interest (demo estimate)</span><strong>{formatCurrency(billingSummary?.interest ?? account.chargesAndInterest)}</strong></div>
+          <div><span>Late payment fee (demo)</span><strong>{formatCurrency(billingSummary?.lateFee ?? 0)}</strong></div>
+          <div><span>GST on interest and fee</span><strong>{formatCurrency(billingSummary?.gst ?? 0)}</strong></div>
+          <div><span>Total amount due</span><strong>{formatCurrency(totalDue)}</strong></div>
         </div>
-        <p className="statement-note">{account.hasStatement ? 'Paying your full balance by the due date helps you avoid applicable interest charges. Refer to your card terms for details.' : 'Your first statement will be available after you start using your card.'}</p>
+        <p className="statement-note">{account.hasStatement ? 'This prototype estimates interest daily on unpaid principal after the due date. Actual issuer finance charges may use transaction dates once the interest-free period is lost. The 36% APR and ₹500 late fee are sample terms, not RBI-prescribed rates.' : 'Your first statement will be available after you start using your card.'}</p>
         <div className="statement-page-actions">
           <Link className="button-secondary" to="/"><ArrowLeft size={15} /> Back to overview</Link>
           <Link className="button-primary" to="/">Back to card overview <ArrowRight size={15} /></Link>

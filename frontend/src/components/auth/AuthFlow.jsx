@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, Check, Clock3, LockKeyhole, ShieldCheck } from '
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { defaultCustomer, demoCustomers, getDemoCustomerByMobile } from '../../data/creditCardData.js';
 import { demoOtp, mobileNumberLength } from '../../data/authDemoData.js';
+import { getStoredSignupCustomer, storeSignupCustomer } from '../../utils/customerWelcomeStorage.js';
 import useAuth from '../../contexts/useAuth.js';
 import Brand from '../layout/Brand.jsx';
 
@@ -60,9 +61,24 @@ function AuthFlow({ mode }) {
         ...defaultCustomer,
         id: `signup-${mobile}`,
         name: fullName.trim(),
-        account: { ...defaultCustomer.account, name: fullName.trim() },
+        mobile,
+        isNewCustomer: true,
+        account: {
+          ...defaultCustomer.account,
+          name: fullName.trim(),
+          cardName: 'Horizon Starter',
+          cardNumber: `••••  ••••  ••••  ${mobile.slice(-4)}`,
+          creditLimit: 150000,
+          outstanding: 0,
+          dueDate: 'Not generated yet',
+          statementDate: 'Not generated yet',
+          minimumDue: 0,
+          hasStatement: false,
+          cardStatus: 'Application received',
+        },
       }
-      : getDemoCustomerByMobile(mobile) ?? defaultCustomer;
+      : getStoredSignupCustomer(mobile) ?? getDemoCustomerByMobile(mobile) ?? defaultCustomer;
+    if (isSignup) storeSignupCustomer(mobile, customer);
     signIn({ ...customer, mobile: `+91 ${mobile}` });
     const destination = location.state?.from?.pathname ?? '/';
     navigate(destination, { replace: true });
@@ -138,29 +154,6 @@ function AuthFlow({ mode }) {
             </form>
           )}
 
-          {!isSignup && step === 'mobile' && (
-            <section className="demo-customer-picker" aria-label="Available demo customer accounts">
-              <p>Try a demo account</p>
-              <div className="demo-customer-options">
-                {demoCustomers.map((customer) => (
-                  <button
-                    aria-pressed={mobile === customer.mobile}
-                    className={mobile === customer.mobile ? 'demo-customer-selected' : ''}
-                    key={customer.id}
-                    onClick={() => setMobile(customer.mobile)}
-                    type="button"
-                  >
-                    <strong>{customer.name}</strong>
-                    <span>+91 {customer.mobile}</span>
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
-          <div className="demo-otp-note"><LockKeyhole size={15} /><span><strong>Prototype mode</strong>{step === 'otp' ? <>Demo OTP: <b>{demoOtp}</b></> : 'Choose a demo account above, or use any valid 10-digit number.'}</span></div>
-          <div className="auth-switch">
-            {isSignup ? <>Already have an account? <Link to="/login">Sign in</Link></> : <>New to Horizon? <Link to="/signup">Create an account</Link></>}
-          </div>
           <p className="auth-terms">By continuing, you agree to our <span>Terms</span> and <span>Privacy Policy</span>.</p>
           <div className="auth-success-hint"><Check size={13} /> Your account information stays private and secure.</div>
         </div>
