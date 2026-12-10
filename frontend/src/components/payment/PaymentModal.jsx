@@ -3,7 +3,7 @@ import { ArrowRight, Building2, ChevronDown, Landmark, LockKeyhole, ScanLine, X 
 import { formatCurrency } from '../../utils/formatCurrency.js';
 import DemoQrCode from './DemoQrCode.jsx';
 
-function PaymentModal({ account, balance, onClose, onPayment, paymentAccounts }) {
+function PaymentModal({ account, balance, minimumDueAmount, onClose, onPayment, paymentAccounts }) {
   const [paymentMethod, setPaymentMethod] = useState('UPI');
   const [paymentType, setPaymentType] = useState('full');
   const [customAmount, setCustomAmount] = useState('');
@@ -16,7 +16,7 @@ function PaymentModal({ account, balance, onClose, onPayment, paymentAccounts })
   const [ifsc, setIfsc] = useState('');
   const [debitAuthorized, setDebitAuthorized] = useState(false);
 
-  const minimumPayment = Math.min(account.minimumDue, balance);
+  const minimumPayment = Math.min(minimumDueAmount ?? account.minimumDue, balance);
   const paymentAmount = paymentType === 'minimum'
     ? minimumPayment
     : paymentType === 'custom'

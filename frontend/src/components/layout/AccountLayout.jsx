@@ -3,6 +3,7 @@ import { Outlet } from 'react-router-dom';
 import { Check } from 'lucide-react';
 import { defaultCustomer, demoCustomers } from '../../data/creditCardData.js';
 import { formatCurrency } from '../../utils/formatCurrency.js';
+import { calculateOverdueCharges } from '../../utils/billing.js';
 import AvailableCreditModal from '../card/AvailableCreditModal.jsx';
 import useAuth from '../../contexts/useAuth.js';
 import Sidebar from './Sidebar.jsx';
@@ -16,6 +17,10 @@ function AccountLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [balance, setBalance] = useState(customerAccount.outstanding);
   const balanceRef = useRef(customerAccount.outstanding);
+  const [minimumDuePaid, setMinimumDuePaid] = useState(0);
+  const [chargesPaid, setChargesPaid] = useState(0);
+  const [lateFeeAssessed, setLateFeeAssessed] = useState(false);
+  const [billingDate, setBillingDate] = useState(() => new Date());
   const [transactions, setTransactions] = useState(customer.transactions);
   const [notice, setNotice] = useState('');
   const profitTransactions = demoCustomers.flatMap((demoCustomer) => {
@@ -34,6 +39,15 @@ function AccountLayout() {
       totalDebit: Math.abs(transaction.amount),
     }));
   });
+  const minimumDueRemaining = Math.max(customerAccount.minimumDue - minimumDuePaid, 0);
+  const chargeEstimate = calculateOverdueCharges({ account: customerAccount, principalOutstanding: balance, minimumDueRemaining, lateFeeAssessed, now: billingDate });
+  const outstandingCharges = Math.max(chargeEstimate.totalCharges - chargesPaid, 0);
+  const billingSummary = {
+    ...chargeEstimate,
+    totalCharges: outstandingCharges,
+    totalAmountDue: Math.round((balance + outstandingCharges) * 100) / 100,
+    minimumDueRemaining: Math.min(minimumDueRemaining + outstandingCharges, balance + outstandingCharges),
+  };
 
   useEffect(() => {
     if (!notice) return undefined;
@@ -41,8 +55,22 @@ function AccountLayout() {
     return () => window.clearTimeout(timeoutId);
   }, [notice]);
 
+  useEffect(() => {
+    const timerId = window.setInterval(() => setBillingDate(new Date()), 60_000);
+    return () => window.clearInterval(timerId);
+  }, []);
+
+  useEffect(() => {
+    if (chargeEstimate.lateFeeEligible) setLateFeeAssessed(true);
+  }, [chargeEstimate.lateFeeEligible]);
+
   const handlePayment = (source, amount) => {
-    balanceRef.current = Math.max(0, balanceRef.current - amount);
+    const chargePayment = Math.min(amount, billingSummary.totalCharges);
+    const principalPayment = Math.max(0, amount - chargePayment);
+    const minimumPaymentApplied = Math.min(principalPayment, minimumDueRemaining);
+    setChargesPaid((current) => current + chargePayment);
+    setMinimumDuePaid((current) => current + minimumPaymentApplied);
+    balanceRef.current = Math.max(0, balanceRef.current - principalPayment);
     setBalance(balanceRef.current);
     setNotice(`Payment of ${formatCurrency(amount)} via ${source} was successful.`);
   };
@@ -90,6 +118,7 @@ function AccountLayout() {
           account: customerAccount,
           alerts: customer.alerts,
           balance,
+          billingSummary,
           cardJourney: customer.cardJourney,
           paymentAccounts: customer.paymentAccounts,
           transactions,
@@ -100,7 +129,7 @@ function AccountLayout() {
       </main>
       <MobileBottomNav />
       {notice && <div className="toast" role="status"><span><Check size={16} /></span>{notice}</div>}
-      {showCreditPopup && <AvailableCreditModal account={customerAccount} name={user?.name?.split(' ')[0] ?? customerAccount.name} balance={balance} onClose={consumeCreditPopup} />}
+      {showCreditPopup && <AvailableCreditModal account={customerAccount} name={user?.name ?? customerAccount.name} balance={balance} billingSummary={billingSummary} isNewCustomer={Boolean(user?.isNewCustomer)} onClose={consumeCreditPopup} />}
     </div>
   );
 }

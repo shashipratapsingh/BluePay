@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import AuthContext from './AuthContext.js';
+import { markCustomerWelcomeShown, shouldShowCustomerWelcome } from '../utils/customerWelcomeStorage.js';
 
 function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -7,7 +8,9 @@ function AuthProvider({ children }) {
 
   const signIn = useCallback((profile) => {
     setUser(profile);
-    setShowCreditPopup(true);
+    const shouldShowWelcome = shouldShowCustomerWelcome(profile);
+    if (shouldShowWelcome) markCustomerWelcomeShown(profile);
+    setShowCreditPopup(shouldShowWelcome);
   }, []);
 
   const signOut = useCallback(() => {
